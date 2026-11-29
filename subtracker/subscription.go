@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+)
 
 type Subscription struct {
 	serviceName string
@@ -8,6 +11,77 @@ type Subscription struct {
 	monthlyCost float64
 	yearlyCost  float64
 	isActive    bool
+}
+
+func inputSubscriptionData() *Subscription {
+	var serviceName string
+	var isActiveStr string
+	var isActive bool
+	var periodType string
+	var billingPeriod float64
+
+	fmt.Printf(
+		"\nEnter service name (string):\n",
+	)
+	fmt.Scanln(&serviceName)
+
+	fmt.Printf(
+		"Is this subscription active? (y/n): ",
+	)
+	fmt.Scan(&isActiveStr)
+	if "y" == isActiveStr {
+		isActive = true
+	}
+
+	fmt.Printf(
+		"\nEnter period type (string) [weekly, monthly, yearly]:\n",
+	)
+	fmt.Scanln(&periodType)
+
+	billingPeriod = inputPrice()
+
+	subscription := newSubscription(serviceName, isActive, periodType, billingPeriod)
+	if subscription == nil {
+		return nil
+	}
+
+	return subscription
+}
+
+func inputPrice() float64 {
+	var inputStr string
+	for {
+		fmt.Printf("\nEnter price per billing period (float64):\n")
+		fmt.Scan(&inputStr)
+		if billingPeriod, err := strconv.ParseFloat(inputStr, 64); err == nil {
+			return billingPeriod
+		}
+		fmt.Printf(
+			"\nIncorrect price format (must be a number). " +
+				"Please try again\n",
+		)
+	}
+}
+
+func makeSubscriptions() []*Subscription {
+	var subscriptions []*Subscription
+	var answer string
+
+	for {
+		fmt.Printf("\nAdd another subscription? (y/n): ")
+		fmt.Scan(&answer)
+		if "y" != answer {
+			break
+		}
+		subscription := inputSubscriptionData()
+		if subscription != nil {
+			subscriptions = append(subscriptions, subscription)
+		} else {
+			fmt.Println("\nSubscription was not added")
+		}
+	}
+
+	return subscriptions
 }
 
 func newSubscription(serviceName string, isActive bool, periodType string, periodCost float64) *Subscription {
@@ -104,4 +178,24 @@ func printSubscriptionInfo(sub Subscription) {
 	fmt.Printf(rowHeaderFmt, "Service name", "Subscription is active", "Cost per week", "Cost per month", "Cost per year")
 	fmt.Printf(rowHeaderFmt, "------------", "----------------------", "-------------", "--------------", "-------------")
 	fmt.Printf(rowValuesFmt, sub.serviceName, sub.isActive, sub.weeklyCost, sub.monthlyCost, sub.yearlyCost)
+}
+
+func processSubscriptions(subsPtr []*Subscription) {
+	var subsCount int
+	var totalMonthly float64
+	var totalYearly float64
+
+	for i := range subsPtr {
+		printSubscriptionInfo(*subsPtr[i])
+		subsCount++
+		totalMonthly += subsPtr[i].monthlyCost
+		totalYearly += subsPtr[i].yearlyCost
+	}
+
+	const rowHeaderFmt = "%-25s  %-38s  %-37s\n"
+	const rowValuesFmt = "%-25d  %-38.2f  %-37.2f\n\n"
+
+	fmt.Printf(rowHeaderFmt, "Total subscriptions count", "Total monthly cost (all subscriptions)", "Total yearly cost (all subscriptions)")
+	fmt.Printf(rowHeaderFmt, "-------------------------", "--------------------------------------", "-------------------------------------")
+	fmt.Printf(rowValuesFmt, subsCount, totalMonthly, totalYearly)
 }
