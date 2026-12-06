@@ -7,6 +7,7 @@ import (
 
 type Subscription struct {
 	serviceName string
+	category    string
 	weeklyCost  float64
 	monthlyCost float64
 	yearlyCost  float64
@@ -37,14 +38,20 @@ func makeSubscriptions() []*Subscription {
 func inputSubscriptionData() *Subscription {
 	var serviceName string
 	var isActiveStr string
+	var category string
 	var isActive bool
 	var periodType string
 	var billingPeriod float64
 
 	fmt.Printf(
-		"\nEnter service name (string):\n",
+		"\nEnter service name (not empty string)...\n",
 	)
 	fmt.Scanln(&serviceName)
+
+	fmt.Printf(
+		"Enter subscription category (not empty string)...\n",
+	)
+	fmt.Scan(&category)
 
 	fmt.Printf(
 		"Is this subscription active? (y/n): ",
@@ -61,7 +68,7 @@ func inputSubscriptionData() *Subscription {
 
 	billingPeriod = inputPrice("Enter price per billing period (float64)...")
 
-	subscription := newSubscription(serviceName, isActive, periodType, billingPeriod)
+	subscription := newSubscription(serviceName, category, isActive, periodType, billingPeriod)
 	if subscription == nil {
 		return nil
 	}
@@ -84,12 +91,13 @@ func inputPrice(prompt string) float64 {
 	}
 }
 
-func newSubscription(serviceName string, isActive bool, periodType string, periodCost float64) *Subscription {
-	if ok := validateSubscription(serviceName, periodType, periodCost); !ok {
+func newSubscription(serviceName, category string, isActive bool, periodType string, periodCost float64) *Subscription {
+	if ok := validateSubscription(serviceName, category, periodType, periodCost); !ok {
 		return nil
 	}
 	sub := Subscription{
 		serviceName: serviceName,
+		category:    category,
 		isActive:    isActive,
 	}
 	if ok := calcSubscriptionPrice(&sub, periodType, periodCost); !ok {
@@ -98,10 +106,16 @@ func newSubscription(serviceName string, isActive bool, periodType string, perio
 	return &sub
 }
 
-func validateSubscription(serviceName string, periodType string, periodCost float64) bool {
+func validateSubscription(serviceName, category string, periodType string, periodCost float64) bool {
 	if serviceName == "" {
 		fmt.Printf(
 			"\nError in validateSubscription: service name is empty\n\n",
+		)
+		return false
+	}
+	if category == "" {
+		fmt.Printf(
+			"\nError in validateSubscription: category is empty\n\n",
 		)
 		return false
 	}

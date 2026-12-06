@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 func processSubscriptions(subsPtr []*Subscription) {
 	printSubscriptions(subsPtr)
@@ -8,6 +11,8 @@ func processSubscriptions(subsPtr []*Subscription) {
 	printMostExpensiveActiveSubscription(subsPtr)
 	printAvgActiveMonthlyPrice(subsPtr)
 	printSubscriptionsMoreExpensiveThan(subsPtr)
+	printMonthlyPricesByCategory(subsPtr)
+
 }
 
 func getActiveSubs(subsPtr []*Subscription) []*Subscription {
@@ -76,6 +81,22 @@ func getAvgActiveMonthlyPrice(subsPtr []*Subscription) float64 {
 	return sum / float64(count)
 }
 
+func groupMonthlyPricesByCategory(subsPtr []*Subscription) map[string]float64 {
+	if len(subsPtr) == 0 {
+		return nil
+	}
+	activeSubs := getActiveSubs(subsPtr)
+	if len(activeSubs) == 0 {
+		return nil
+	}
+	monthlyPricesByCategory := make(map[string]float64)
+	for _, sub := range activeSubs {
+		monthlyPricesByCategory[sub.category] += sub.monthlyCost
+	}
+
+	return monthlyPricesByCategory
+}
+
 func printSubscriptionsMoreExpensiveThan(subsPtr []*Subscription) {
 	if len(subsPtr) == 0 {
 		fmt.Printf("\nThere is no active subscriptions.\n")
@@ -125,11 +146,11 @@ func printSubscriptionInfo(subPtr *Subscription) {
 	if subPtr == nil {
 		return
 	}
-	const rowHeaderFmt = "%-12s  %-22s  %-13s  %-14s  %-13s\n"
-	const rowValuesFmt = "%-12s  %-22t  %-13.2f  %-14.2f  %-13.2f\n\n"
-	fmt.Printf(rowHeaderFmt, "Service name", "Subscription is active", "Cost per week", "Cost per month", "Cost per year")
-	fmt.Printf(rowHeaderFmt, "------------", "----------------------", "-------------", "--------------", "-------------")
-	fmt.Printf(rowValuesFmt, subPtr.serviceName, subPtr.isActive, subPtr.weeklyCost, subPtr.monthlyCost, subPtr.yearlyCost)
+	const rowHeaderFmt = "%-12s  %-14s  %-22s  %-13s  %-14s  %-13s\n"
+	const rowValuesFmt = "%-12s  %-14s  %-22t  %-13.2f  %-14.2f  %-13.2f\n\n"
+	fmt.Printf(rowHeaderFmt, "Service name", "   Category   ", "Subscription is active", "Cost per week", "Cost per month", "Cost per year")
+	fmt.Printf(rowHeaderFmt, "------------", "--------------", "----------------------", "-------------", "--------------", "-------------")
+	fmt.Printf(rowValuesFmt, subPtr.serviceName, subPtr.category, subPtr.isActive, subPtr.weeklyCost, subPtr.monthlyCost, subPtr.yearlyCost)
 }
 
 func printSubsTotal(subsPtr []*Subscription) {
@@ -152,4 +173,30 @@ func printSubsTotal(subsPtr []*Subscription) {
 	fmt.Printf(rowHeaderFmt, "Total subscriptions count", "Total monthly cost (all subscriptions)", "Total yearly cost (all subscriptions)")
 	fmt.Printf(rowHeaderFmt, "-------------------------", "--------------------------------------", "-------------------------------------")
 	fmt.Printf(rowValuesFmt, subsCount, totalMonthly, totalYearly)
+}
+
+func printMonthlyPricesByCategory(subsPtr []*Subscription) {
+	monthlyPricesByCategory := groupMonthlyPricesByCategory(subsPtr)
+
+	if len(monthlyPricesByCategory) == 0 {
+		fmt.Printf("\nThere is no active subscriptions.\n")
+		return
+	}
+
+	keys := make([]string, 0, len(monthlyPricesByCategory))
+	for k := range monthlyPricesByCategory {
+		keys = append(keys, k)
+	}
+
+	slices.Sort(keys)
+
+	const rowHeaderFmt = "%-21s  %-55s\n"
+	const rowValuesFmt = "%-21s  %-55.2f\n\n"
+	fmt.Printf(rowHeaderFmt, "Subscription category", "Total monthly cost (all subscriptions) by this category")
+	fmt.Printf(rowHeaderFmt, "---------------------", "-------------------------------------------------------")
+
+	for _, key := range keys {
+		fmt.Printf(rowValuesFmt, key, monthlyPricesByCategory[key])
+	}
+
 }
